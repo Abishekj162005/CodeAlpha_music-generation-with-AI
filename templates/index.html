@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MelodyAI — AI Music Generator</title>
+    <meta name="description" content="Generate original AI music melodies and MIDI sequences with customizable genres, key, tempo, and LSTM sequence prediction.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="ambient-background">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-container">
+                <div class="logo-icon">🎵</div>
+                <div class="logo-text">
+                    <h1>MelodyAI</h1>
+                    <span id="engineBadgeHeader" class="badge-ai">LSTM Neural Network</span>
+                </div>
+            </div>
+            <p class="tagline">Create Music with Artificial Intelligence — Deep Learning Sequence Model</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Parameter Selection Form -->
+            <section class="card generator-card">
+                <div class="card-header">
+                    <h2><span class="icon">🎛️</span> Generation Parameters</h2>
+                </div>
+
+                <form id="generatorForm" class="generator-form">
+                    <div class="form-grid">
+                        <!-- Genre Dropdown -->
+                        <div class="form-group">
+                            <label for="genreSelect">Music Genre</label>
+                            <div class="select-wrapper">
+                                <select id="genreSelect" name="genre" required>
+                                    <option value="classical" selected>🎻 Classical</option>
+                                    <option value="jazz">🎷 Jazz</option>
+                                    <option value="piano">🎹 Piano</option>
+                                    <option value="ambient">🌌 Ambient</option>
+                                    <option value="electronic">⚡ Electronic</option>
+                                    <option value="cinematic">🎬 Cinematic</option>
+                                    <option value="random">🎲 Random</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Key Dropdown -->
+                        <div class="form-group">
+                            <label for="keySelect">Musical Key</label>
+                            <div class="select-wrapper">
+                                <select id="keySelect" name="key">
+                                    <option value="C Major" selected>C Major</option>
+                                    <option value="G Major">G Major</option>
+                                    <option value="D Major">D Major</option>
+                                    <option value="A Minor">A Minor</option>
+                                    <option value="E Minor">E Minor</option>
+                                    <option value="C Minor">C Minor</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Sequence Length Dropdown -->
+                        <div class="form-group">
+                            <label for="lengthSelect">Number of Notes</label>
+                            <div class="select-wrapper">
+                                <select id="lengthSelect" name="length">
+                                    <option value="8">8 Notes</option>
+                                    <option value="16">16 Notes</option>
+                                    <option value="32" selected>32 Notes</option>
+                                    <option value="64">64 Notes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tempo Slider -->
+                    <div class="form-group">
+                        <div class="slider-label-header">
+                            <label for="tempoRange">Tempo (BPM)</label>
+                            <span id="tempoValue" class="value-badge">100 BPM</span>
+                        </div>
+                        <div class="slider-container">
+                            <span class="slider-min">60</span>
+                            <input type="range" id="tempoRange" name="tempo" min="60" max="180" step="5" value="100">
+                            <span class="slider-max">180</span>
+                        </div>
+                    </div>
+
+                    <!-- Creativity Slider -->
+                    <div class="form-group">
+                        <div class="slider-label-header">
+                            <label for="creativityRange">Creativity (Temperature)</label>
+                            <span id="creativityValue" class="value-badge">0.70 (Harmonic)</span>
+                        </div>
+                        <div class="slider-container">
+                            <span class="slider-min">Predictable (0.1)</span>
+                            <input type="range" id="creativityRange" name="creativity" min="0.1" max="1.0" step="0.05" value="0.7">
+                            <span class="slider-max">Experimental (1.0)</span>
+                        </div>
+                    </div>
+
+                    <!-- Submit & Regenerate Buttons -->
+                    <div class="button-group">
+                        <button type="submit" id="generateBtn" class="btn btn-primary">
+                            <span class="btn-icon">🎵</span>
+                            <span class="btn-text">Generate Music</span>
+                        </button>
+                        <button type="button" id="regenerateBtn" class="btn btn-outline hidden">
+                            <span class="btn-icon">🔄</span>
+                            <span>Regenerate</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Results Card -->
+            <section id="resultCard" class="card result-card hidden">
+                <!-- Loading State -->
+                <div id="loadingState" class="loading-state hidden">
+                    <div class="equalizer">
+                        <div class="bar bar-1"></div>
+                        <div class="bar bar-2"></div>
+                        <div class="bar bar-3"></div>
+                        <div class="bar bar-4"></div>
+                        <div class="bar bar-5"></div>
+                    </div>
+                    <h3>Generating your melody...</h3>
+                    <p class="loading-subtitle">🎵 AI sequence model is composing notes...</p>
+                </div>
+
+                <!-- Result Content -->
+                <div id="resultContent" class="result-content hidden">
+                    <div class="result-header">
+                        <div class="composition-info">
+                            <div class="title-row">
+                                <span class="music-icon">🎼</span>
+                                <h3 id="melodyTitle">Classical Melody #001</h3>
+                            </div>
+                            <div class="meta-tags">
+                                <span id="genreTag" class="tag tag-style">Classical</span>
+                                <span id="keyTag" class="tag tag-key">Key: C Major</span>
+                                <span id="lengthTag" class="tag tag-length">32 notes</span>
+                                <span id="bpmTag" class="tag tag-bpm">100 BPM</span>
+                                <span id="engineTag" class="tag tag-engine">LSTM Neural Network</span>
+                            </div>
+                        </div>
+                        <div class="status-badge">
+                            <span class="pulse-dot"></span> Ready to play
+                        </div>
+                    </div>
+
+                    <!-- Piano Roll Visualizer -->
+                    <div class="visualizer-container">
+                        <div class="visualizer-label">Piano Roll Note Visualization</div>
+                        <canvas id="pianoRollCanvas" width="600" height="160"></canvas>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                        <button id="playBtn" class="btn btn-secondary">
+                            <span class="play-icon">▶</span>
+                            <span class="play-text">Play</span>
+                        </button>
+                        <button id="downloadBtn" class="btn btn-download">
+                            <span class="btn-icon">⬇</span>
+                            <span>Download MIDI</span>
+                        </button>
+                    </div>
+
+                    <!-- Note Chips Stream -->
+                    <div class="notes-preview">
+                        <h4>Generated Note Sequence:</h4>
+                        <div id="notesChipContainer" class="chips-container"></div>
+                    </div>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMessage" class="error-message hidden">
+                    <div class="error-icon">⚠️</div>
+                    <div class="error-text" id="errorText">Unable to generate music. Please try again.</div>
+                </div>
+            </section>
+
+            <!-- Training Dashboard Section -->
+            <section class="card info-card">
+                <div class="card-header">
+                    <h2><span class="icon">📊</span> AI Training Dashboard</h2>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Model Engine</span>
+                        <span id="dashEngine" class="stat-value">LSTM</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Dataset Size</span>
+                        <span id="dashDataset" class="stat-value">43 Notes</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Sequences</span>
+                        <span id="dashSequences" class="stat-value">32 Steps</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Training Loss</span>
+                        <span id="dashLoss" class="stat-value">0.420</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Accuracy</span>
+                        <span id="dashAccuracy" class="stat-value">88.5%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Generation History Section -->
+            <section class="card history-card">
+                <div class="card-header">
+                    <h2><span class="icon">📜</span> Generation History</h2>
+                </div>
+                <div id="historyList" class="history-list">
+                    <p class="empty-history">No past generations saved yet.</p>
+                </div>
+            </section>
+
+            <!-- About AI Pipeline Section -->
+            <section class="card about-card">
+                <div class="card-header">
+                    <h2><span class="icon">🧠</span> About MelodyAI & LSTM Pipeline</h2>
+                </div>
+                <div class="pipeline-flow">
+                    <div class="step-card">
+                        <span class="step-num">1</span>
+                        <h4>MIDI Dataset</h4>
+                        <p>Bundled seed MIDI files across classical, jazz, piano, & ambient genres.</p>
+                    </div>
+                    <div class="step-arrow">→</div>
+                    <div class="step-card">
+                        <span class="step-num">2</span>
+                        <h4>music21 Parse</h4>
+                        <p>Extract note pitches, quarter lengths, and numerical integers.</p>
+                    </div>
+                    <div class="step-arrow">→</div>
+                    <div class="step-card">
+                        <span class="step-num">3</span>
+                        <h4>LSTM Training</h4>
+                        <p>TensorFlow Keras neural network trained on sequence transitions.</p>
+                    </div>
+                    <div class="step-arrow">→</div>
+                    <div class="step-card">
+                        <span class="step-num">4</span>
+                        <h4>MIDI Synthesis</h4>
+                        <p>Generate stream with key/tempo and output downloadable MIDI bytes.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>MelodyAI &copy; 2026 — AI Music Generator | Built with Flask, music21, & TensorFlow</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/visualization.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
